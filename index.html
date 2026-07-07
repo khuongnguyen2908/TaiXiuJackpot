@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Tài Xỉu — Casino Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d0f14; --surface:#161a23; --surface2:#1e2433; --border:#2a3147;
+  --tai:#f5a623; --xiu:#4fc3f7; --gold:#ffd700; --green:#00e676; --red:#ff5252;
+  --text:#e8eaf0; --text-dim:#8892aa;
+  --jp:#ff6f00; --lotto:#7c4dff;
+  --r:12px; --rl:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;}
+body{background:#000;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;display:flex;align-items:center;justify-content:center;}
+
+/* 16:9 landscape wrapper */
+#appShell{
+  position:relative;
+  background:var(--bg);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  /* landscape 16:9 — fill whichever axis is limiting */
+  width:min(100vw, 100vh * 16/9);
+  height:min(100vh, 100vw * 9/16);
+  aspect-ratio:16/9;
+}
+
+/* TOP BAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:5px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;gap:10px;}
+.pill{display:flex;align-items:center;gap:8px;border-radius:50px;padding:5px 12px 5px 8px;cursor:pointer;border:1px solid transparent;transition:box-shadow .2s;}
+.pill-jp{background:linear-gradient(135deg,#1a0d00,#3d1a00);border-color:var(--jp);}
+.pill-jp:hover{box-shadow:0 0 12px #ff6f0055;}
+.pill-lotto{background:linear-gradient(135deg,#110a2a,#2a1a5e);border-color:var(--lotto);}
+.pill-lotto:hover{box-shadow:0 0 12px #7c4dff55;}
+.pill-icon{font-size:18px;}
+.pill-col{display:flex;flex-direction:column;line-height:1.3;}
+.pill-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.pill-lotto .pill-label{color:var(--lotto);}
+.pill-jp .pill-label{color:var(--jp);}
+.pill-val{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;color:#fff;}
+.ticket-badge{background:var(--lotto);border-radius:20px;padding:2px 7px;font-size:10px;font-weight:700;margin-left:2px;}
+.player-pill{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:50px;padding:4px 12px 4px 5px;border:1px solid var(--border);}
+.avatar{width:30px;height:30px;background:linear-gradient(135deg,#3f51b5,#7c4dff);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.player-name{font-weight:700;font-size:12px;}
+.player-bal{font-family:'Orbitron',sans-serif;font-size:11px;color:var(--gold);}
+
+/* PHASE BAR */
+.phasebar{display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--surface2);border-bottom:1px solid var(--border);}
+.phase-step{flex:1;text-align:center;padding:5px 0;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);border-bottom:2px solid transparent;transition:all .3s;}
+.phase-step.active-betting{color:var(--gold);border-color:var(--gold);}
+.phase-step.active-result{color:var(--tai);border-color:var(--tai);}
+.phase-step.active-payout{color:var(--green);border-color:var(--green);}
+
+/* GAME AREA */
+.game{flex:1;display:flex;flex-direction:row;padding:8px 12px;gap:8px;overflow:hidden;min-height:0;}
+
+/* GAME MAIN + LOTTO SIDEBAR */
+.game-main{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0;overflow:hidden;}
+.lotto-side{width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:7px;}
+.bet-table{display:grid;grid-template-columns:1fr 155px 1fr;gap:7px;flex-shrink:0;}
+.side{background:var(--surface);border-radius:var(--rl);padding:12px 14px;border:2px solid transparent;position:relative;transition:border-color .2s,box-shadow .2s;overflow:hidden;}
+.side.tai-side{border-color:#f5a62333;}
+.side.xiu-side{border-color:#4fc3f733;}
+.side.tai-side.can-bet:hover,.side.tai-side.selected{border-color:var(--tai);box-shadow:0 0 18px #f5a62330;cursor:pointer;}
+.side.xiu-side.can-bet:hover,.side.xiu-side.selected{border-color:var(--xiu);box-shadow:0 0 18px #4fc3f730;cursor:pointer;}
+.side-name{font-family:'Orbitron',sans-serif;font-size:26px;font-weight:900;}
+.tai-side .side-name{color:var(--tai);}
+.xiu-side .side-name{color:var(--xiu);}
+.side-range{font-size:11px;color:var(--text-dim);margin:2px 0 8px;}
+.side-stats{display:flex;justify-content:space-between;}
+.stat{display:flex;flex-direction:column;gap:1px;}
+.stat-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;}
+.stat-val{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;}
+.tai-stake{color:var(--tai);}
+.xiu-stake{color:var(--xiu);}
+.my-bet-pill{position:absolute;top:8px;right:8px;background:var(--green);color:#000;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:700;display:none;}
+.my-bet-pill.show{display:block;}
+.npc-flash{position:absolute;inset:0;border-radius:var(--rl);pointer-events:none;opacity:0;}
+.npc-flash.go-tai{background:radial-gradient(ellipse,#f5a62320,transparent 70%);animation:fl .5s ease-out;}
+.npc-flash.go-xiu{background:radial-gradient(ellipse,#4fc3f720,transparent 70%);animation:fl .5s ease-out;}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+
+/* DICE CENTER */
+.dice-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;}
+.round-lbl{font-size:10px;color:var(--text-dim);font-family:'Orbitron',sans-serif;}
+.dice-wrap{display:flex;gap:8px;background:var(--surface2);border-radius:24px;padding:14px 16px;border:2px solid var(--border);}
+
+/* REAL DICE — CSS grid dots */
+.die{
+  width:48px;height:48px;
+  background:white;
+  border-radius:9px;
+  padding:5px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);
+  gap:2px;
+  box-shadow:0 3px 10px #0008,inset 0 1px 2px #fff8;
+  position:relative;
+}
+.die.rolling{animation:shake .09s linear infinite;}
+@keyframes shake{
+  0%{transform:rotate(-14deg) translateY(-2px);}
+  25%{transform:rotate(12deg) translateY(2px);}
+  50%{transform:rotate(-8deg) translateY(-1px);}
+  75%{transform:rotate(6deg) translateY(1px);}
+  100%{transform:rotate(-14deg) translateY(-2px);}
+}
+.dot{
+  width:100%;height:100%;
+  background:#1a1a2e;
+  border-radius:50%;
+  align-self:center;
+  justify-self:center;
+}
+.dot.h{background:transparent;}
+
+.dice-total{font-family:'Orbitron',sans-serif;font-size:20px;font-weight:900;color:var(--text);}
+.result-tag{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 10px;border-radius:20px;background:var(--surface2);color:var(--text-dim);}
+.result-tag.tai{background:#f5a62322;color:var(--tai);}
+.result-tag.xiu{background:#4fc3f722;color:var(--xiu);}
+
+.timer-wrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.timer-lbl{font-size:9px;color:var(--text-dim);}
+.timer-bar{width:130px;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.timer-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--gold));border-radius:3px;transition:width 0.95s linear;}
+.timer-fill.hot{background:linear-gradient(90deg,var(--red),#ff9800);}
+
+/* HISTORY */
+.history{display:flex;align-items:center;gap:5px;flex-shrink:0;overflow:hidden;}
+.hist-lbl{font-size:10px;color:var(--text-dim);white-space:nowrap;}
+.hist-dots{display:flex;gap:4px;flex:1;justify-content:flex-end;overflow:hidden;}
+.hdot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;}
+.hdot.tai{background:var(--tai);color:#000;}
+.hdot.xiu{background:var(--xiu);color:#000;}
+
+/* BET CONTROLS */
+.bet-controls{background:var(--surface);border-radius:var(--rl);padding:10px 14px;display:flex;flex-direction:column;gap:8px;flex-shrink:0;border:1px solid var(--border);}
+.current-bet-row{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border-radius:var(--r);padding:6px 12px;border:1px solid var(--border);}
+.cbet-left{display:flex;flex-direction:column;gap:1px;}
+.cbet-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;}
+.cbet-side{font-size:12px;font-weight:700;color:var(--text-dim);}
+.cbet-side.tai{color:var(--tai);}
+.cbet-side.xiu{color:var(--xiu);}
+.cbet-amount{font-family:'Orbitron',sans-serif;font-size:16px;color:var(--gold);font-weight:700;}
+.cbet-status{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:#ffffff10;color:var(--text-dim);}
+.cbet-status.locked{background:#00e67615;color:var(--green);}
+.cbet-status.pending{background:#ffd70015;color:var(--gold);}
+
+.chip-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+.chip{padding:5px 12px;border-radius:30px;border:2px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Rajdhani',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.chip:hover:not(:disabled){border-color:var(--gold);color:var(--gold);transform:translateY(-1px);}
+.chip:disabled{opacity:.3;cursor:default;transform:none;}
+
+.action-row{display:flex;gap:8px;}
+.btn{flex:1;padding:9px 6px;border-radius:var(--r);border:none;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.3px;}
+.btn:disabled{opacity:.3;cursor:default;}
+.btn-allin{background:linear-gradient(135deg,#1a237e,#3949ab);color:#fff;}
+.btn-allin:hover:not(:disabled){background:linear-gradient(135deg,#283593,#5c6bc0);}
+.btn-place{background:linear-gradient(135deg,#e65100,#ff9800);color:#fff;}
+.btn-place:hover:not(:disabled){background:linear-gradient(135deg,#f57c00,#ffb300);box-shadow:0 4px 14px #ff980044;}
+.btn-cancel{background:linear-gradient(135deg,#880e4f,#c2185b);color:#fff;}
+.btn-cancel:hover:not(:disabled){background:linear-gradient(135deg,#ad1457,#e91e63);}
+
+.status-msg{text-align:center;font-size:12px;color:var(--text-dim);font-weight:600;min-height:16px;}
+
+/* BANNER */
+.banner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.6);font-family:'Orbitron',sans-serif;font-size:32px;font-weight:900;padding:14px 36px;border-radius:12px;border:2px solid var(--gold);color:var(--gold);background:#00000099;z-index:50;opacity:0;pointer-events:none;transition:all .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;text-align:center;}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+.banner.tai{border-color:var(--tai);color:var(--tai);}
+.banner.xiu{border-color:var(--xiu);color:var(--xiu);}
+.banner.payout{border-color:var(--green);color:var(--green);}
+
+/* MODALS */
+.overlay{position:absolute;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .3s;}
+.overlay.show{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border-radius:24px;padding:28px 24px;max-width:460px;width:92%;text-align:center;transform:scale(.8);transition:transform .3s;border:1px solid var(--border);position:relative;overflow:hidden;}
+.overlay.show .modal{transform:scale(1);}
+.modal.jp-modal{border-color:var(--jp);box-shadow:0 0 50px #ff6f0033;}
+.modal.lotto-modal{border-color:var(--lotto);box-shadow:0 0 50px #7c4dff33;}
+.modal-icon{font-size:44px;margin-bottom:6px;}
+.modal-title{font-family:'Orbitron',sans-serif;font-size:26px;font-weight:900;margin-bottom:6px;}
+.jp-modal .modal-title{color:var(--jp);}
+.lotto-modal .modal-title{color:var(--lotto);}
+.modal-sub{font-size:12px;color:var(--text-dim);margin-bottom:14px;}
+.big-amount{font-family:'Orbitron',sans-serif;font-size:36px;font-weight:900;color:var(--gold);margin:12px 0;text-shadow:0 0 20px #ffd70055;}
+.modal-detail{font-size:12px;color:var(--text-dim);margin-bottom:20px;line-height:1.7;white-space:pre-line;}
+.close-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:var(--r);padding:9px 26px;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s;}
+.close-btn:hover{background:var(--border);}
+.result-win .modal-title{color:var(--green);}
+.result-lose .modal-title{color:var(--red);}
+
+/* LOTTERY DRAW */
+.lotto-draw{position:absolute;inset:0;background:#07040fee;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;opacity:0;pointer-events:none;transition:opacity .4s;}
+.lotto-draw.show{opacity:1;pointer-events:all;}
+.draw-title{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--lotto);}
+.draw-sub{font-size:12px;color:var(--text-dim);}
+.draw-balls{display:flex;gap:10px;}
+.dball{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-size:17px;font-weight:900;border:3px dashed var(--border);color:var(--text-dim);transition:all .4s;}
+.dball.collected{background:linear-gradient(135deg,#1e1040,#3a2070);border-style:solid;border-color:var(--lotto);color:var(--lotto);box-shadow:0 0 12px #7c4dff44;}
+.dball.filled{background:linear-gradient(135deg,var(--lotto),#b388ff);border-style:solid;border-color:#fff2;color:#fff;box-shadow:0 0 20px #7c4dff55;animation:pop .4s cubic-bezier(.34,1.56,.64,1);}
+.dball.live{border-color:var(--gold);border-style:solid;animation:pulse-gold 1s ease-in-out infinite;}
+@keyframes pulse-gold{0%,100%{box-shadow:0 0 8px #ffd70066}50%{box-shadow:0 0 22px #ffd700aa}}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+.draw-status{font-size:13px;color:var(--text-dim);text-align:center;}
+.draw-ticket-box{background:var(--surface);border:1px dashed var(--lotto);border-radius:var(--r);padding:12px 20px;text-align:center;max-width:380px;width:90%;}
+.draw-ticket-lbl{font-size:10px;color:var(--lotto);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.tball-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.tball{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid var(--border);color:var(--text-dim);}
+.tball.match{background:var(--lotto);border-color:var(--lotto);color:#fff;}
+.draw-result-txt{margin-top:10px;font-size:15px;font-weight:700;}
+
+/* LOTTO SIDEBAR PANEL */
+.lotto-panel{background:var(--surface);border-radius:var(--rl);border:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:8px;flex:1;overflow:hidden;}
+.lotto-panel-title{font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;color:var(--lotto);text-transform:uppercase;letter-spacing:1px;text-align:center;}
+.lotto-pool-disp{text-align:center;font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--gold);}
+.lotto-pool-lbl{text-align:center;font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-top:-4px;}
+.lotto-round-track{display:flex;gap:4px;justify-content:center;align-items:center;flex-wrap:wrap;}
+.lrt-dot{width:28px;height:28px;border-radius:50%;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-size:9px;color:var(--text-dim);transition:all .4s;}
+.lrt-dot.has-num{background:linear-gradient(135deg,#1e1040,#3a2070);border-color:var(--lotto);border-style:solid;color:var(--lotto);font-size:8px;}
+.lrt-dot.draw-round{border-color:var(--gold);border-style:solid;color:var(--gold);background:linear-gradient(135deg,#1a1000,#3a2e00);}
+.lrt-label{font-size:9px;color:var(--text-dim);text-align:center;margin-top:2px;}
+.lotto-ticket-area{background:var(--surface2);border-radius:var(--r);padding:8px;border:1px solid var(--border);}
+.lotto-ticket-lbl{font-size:9px;color:var(--lotto);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.lotto-ticket-nums{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;}
+.ltn{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--text-dim);}
+
+
+
+/* TOAST */
+.toast{position:absolute;top:56px;right:14px;background:linear-gradient(135deg,#110a2a,#2d1f5e);border:1px solid var(--lotto);border-radius:var(--r);padding:10px 14px;z-index:300;transform:translateX(130%);transition:transform .4s cubic-bezier(.34,1.56,.64,1);font-size:12px;max-width:220px;}
+.toast.show{transform:translateX(0);}
+.toast-title{color:var(--lotto);font-weight:700;margin-bottom:3px;}
+
+/* INFO TABLES */
+.info-tbl{width:100%;font-size:12px;color:var(--text-dim);border-collapse:collapse;margin:10px 0;}
+.info-tbl td{padding:5px 2px;border-bottom:1px solid var(--border);}
+.info-tbl td:last-child{text-align:right;font-weight:700;}
+.info-tbl tr:last-child td{border:none;}
+.prog-bar{height:5px;background:var(--border);border-radius:3px;margin-top:4px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--lotto);border-radius:3px;transition:width .3s;}
+
+/* BURST */
+.burst{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.burst span{position:absolute;width:7px;height:7px;border-radius:50%;animation:bst 1.4s ease-out forwards;}
+@keyframes bst{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+</style>
+</head>
+<body>
+<div id="appShell">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="pill pill-lotto" onclick="openLottoInfo()">
+    <span class="pill-icon">🎰</span>
+    <div class="pill-col">
+      <span class="pill-label">LOTTERY · <span id="lottoCountdown">5</span> rounds left</span>
+      <span class="pill-val">$<span id="lottoPoolDisp">0</span></span>
+    </div>
+    <span class="ticket-badge">🎟 <span id="ticketCountDisp">0</span>/8</span>
+  </div>
+
+  <div class="pill pill-jp" onclick="openJpInfo()">
+    <span class="pill-icon">💎</span>
+    <div class="pill-col">
+      <span class="pill-label">JACKPOT</span>
+      <span class="pill-val">$<span id="jpDisp">200</span></span>
+    </div>
+  </div>
+
+  <div class="player-pill">
+    <div class="avatar">🎮</div>
+    <div>
+      <div class="player-name">Player</div>
+      <div class="player-bal">$<span id="balDisp">100,000</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE BAR -->
+<div class="phasebar">
+  <div class="phase-step" id="ps-bet">🎲 BETTING</div>
+  <div class="phase-step" id="ps-result">🎯 RESULT</div>
+  <div class="phase-step" id="ps-payout">💰 PAYOUT</div>
+</div>
+
+<!-- GAME -->
+<div class="game">
+<div class="game-main">
+  <div class="bet-table">
+
+    <!-- TAI -->
+    <div class="side tai-side" id="sideT" onclick="selectSide('tai')">
+      <div class="npc-flash" id="flashT"></div>
+      <div class="my-bet-pill" id="badgeT">MY BET</div>
+      <div class="side-name">TÀI</div>
+      <div class="side-range">Big · 11 – 18</div>
+      <div class="side-stats">
+        <div class="stat"><span class="stat-lbl">👥 Players</span><span class="stat-val" id="tPlayers">0</span></div>
+        <div class="stat" style="text-align:right"><span class="stat-lbl">Stake</span><span class="stat-val tai-stake" id="tStake">$0</span></div>
+      </div>
+    </div>
+
+    <!-- DICE CENTER -->
+    <div class="dice-center">
+      <div class="round-lbl">Round #<span id="roundNo">1</span></div>
+      <div class="dice-wrap">
+        <div class="die" id="die0"></div>
+        <div class="die" id="die1"></div>
+        <div class="die" id="die2"></div>
+      </div>
+      <div class="dice-total" id="diceTotal">—</div>
+      <div class="result-tag" id="resultTag">Waiting</div>
+      <div class="timer-wrap">
+        <span class="timer-lbl" id="timerLbl">Betting · 15s</span>
+        <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <!-- XIU -->
+    <div class="side xiu-side" id="sideX" onclick="selectSide('xiu')">
+      <div class="npc-flash" id="flashX"></div>
+      <div class="my-bet-pill" id="badgeX">MY BET</div>
+      <div class="side-name">XỈU</div>
+      <div class="side-range">Small · 3 – 10</div>
+      <div class="side-stats">
+        <div class="stat"><span class="stat-lbl">👥 Players</span><span class="stat-val" id="xPlayers">0</span></div>
+        <div class="stat" style="text-align:right"><span class="stat-lbl">Stake</span><span class="stat-val xiu-stake" id="xStake">$0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history">
+    <span class="hist-lbl">History:</span>
+    <div class="hist-dots" id="histDots"></div>
+  </div>
+
+  <!-- BET CONTROLS -->
+  <div class="bet-controls">
+    <div class="current-bet-row">
+      <div class="cbet-left">
+        <span class="cbet-lbl">Your Bet This Round</span>
+        <span class="cbet-side" id="cbetSide">— Select a side</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="cbet-amount" id="cbetAmt">$0</span>
+        <span class="cbet-status" id="cbetStatus">No Bet</span>
+      </div>
+    </div>
+
+    <div class="chip-row">
+      <button class="chip" id="c1k"   onclick="addBet(1000)">1K</button>
+      <button class="chip" id="c5k"   onclick="addBet(5000)">5K</button>
+      <button class="chip" id="c10k"  onclick="addBet(10000)">10K</button>
+      <button class="chip" id="c50k"  onclick="addBet(50000)">50K</button>
+      <button class="chip" id="c100k" onclick="addBet(100000)">100K</button>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-allin"  id="btnAllin"  onclick="doAllIn()">ALL IN</button>
+      <button class="btn btn-place"  id="btnPlace"  onclick="doPlace()">PLACE BET</button>
+      <button class="btn btn-cancel" id="btnCancel" onclick="doCancel()">CANCEL</button>
+    </div>
+    <div class="status-msg" id="statusMsg">Select TÀI or XỈU to start betting</div>
+  </div>
+</div><!-- end game-main -->
+
+<!-- LOTTERY SIDEBAR -->
+<div class="lotto-side">
+  <div class="lotto-panel" onclick="openLottoInfo()" style="cursor:pointer;">
+    <div class="lotto-panel-title">🎰 Lottery Pool</div>
+    <div class="lotto-pool-disp">$<span id="lottoPanelPool">0</span></div>
+    <div class="lotto-pool-lbl">Pool · <span id="lottoPanelRounds">5</span> rounds left</div>
+    <div style="border-top:1px solid var(--border);margin:4px 0;"></div>
+    <div style="font-size:9px;color:var(--text-dim);text-align:center;margin-bottom:4px;">COLLECTED BALLS</div>
+    <div class="lotto-round-track" id="lottoRoundTrack">
+      <div class="lrt-dot" id="lrt0">—</div>
+      <div class="lrt-dot" id="lrt1">—</div>
+      <div class="lrt-dot" id="lrt2">—</div>
+      <div class="lrt-dot" id="lrt3">—</div>
+      <div class="lrt-dot" id="lrt4">—</div>
+      <div class="lrt-dot draw-round" id="lrt5">🎯</div>
+    </div>
+    <div class="lrt-label">Rounds 1–5 collect · Round 6 draws</div>
+    <div style="border-top:1px solid var(--border);margin:4px 0;"></div>
+    <div class="lotto-ticket-area">
+      <div class="lotto-ticket-lbl">🎟 Ticket (<span id="lottoPanelTickets">0</span>/8)</div>
+      <div class="lotto-ticket-nums" id="lottoPanelNums">
+        <span style="font-size:10px;color:var(--text-dim)">No ticket yet</span>
+      </div>
+    </div>
+  </div>
+</div><!-- end lotto-side -->
+
+</div><!-- end game -->
+<div class="banner" id="banner"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-title">🎟 Lottery Ticket Earned!</div>
+  <div id="toastBody">—</div>
+</div>
+
+<!-- JACKPOT MODAL -->
+<div class="overlay" id="jpModal">
+  <div class="modal jp-modal">
+    <div class="burst" id="jpBurst"></div>
+    <div class="modal-icon">💎</div>
+    <div class="modal-title">JACKPOT!</div>
+    <div class="modal-sub" id="jpSub">Triple dice! Jackpot triggered!</div>
+    <div class="big-amount" id="jpAmt">+$0</div>
+    <div class="modal-detail" id="jpDetail"></div>
+    <button class="close-btn" onclick="closeOverlay('jpModal')">COLLECT 🎉</button>
+  </div>
+</div>
+
+<!-- WIN/LOSE MODAL -->
+<div class="overlay" id="resultModal">
+  <div class="modal" id="resultModalInner">
+    <div class="modal-icon" id="resultIcon">🎉</div>
+    <div class="modal-title" id="resultTitle">WIN</div>
+    <div class="big-amount" id="resultAmt">+$0</div>
+    <div class="modal-detail" id="resultDetail"></div>
+    <button class="close-btn" onclick="closeOverlay('resultModal')">OK</button>
+  </div>
+</div>
+
+<!-- LOTTERY DRAW SCREEN -->
+<div class="lotto-draw" id="lottoDrawScreen">
+  <div class="draw-title">🎰 LOTTERY DRAW</div>
+  <div class="draw-sub">5 collected balls · final ball drawn live from Round 6</div>
+  <div class="draw-balls">
+    <div class="dball" id="db0">?</div>
+    <div class="dball" id="db1">?</div>
+    <div class="dball" id="db2">?</div>
+    <div class="dball" id="db3">?</div>
+    <div class="dball" id="db4">?</div>
+    <div class="dball" id="db5">?</div>
+  </div>
+  <div class="draw-status" id="drawStatus">Preparing draw...</div>
+  <div class="draw-ticket-box" id="drawTicketBox" style="display:none">
+    <div class="draw-ticket-lbl">Your Ticket</div>
+    <div class="tball-row" id="drawTicketNums"></div>
+    <div class="draw-result-txt" id="drawResultTxt"></div>
+  </div>
+  <button class="close-btn" id="drawCloseBtn" style="display:none;margin-top:8px;" onclick="closeLottoDraw()">CONTINUE →</button>
+</div>
+
+<!-- LOTTERY INFO -->
+<div class="overlay" id="lottoInfoModal">
+  <div class="modal lotto-modal" style="text-align:left;">
+    <div style="text-align:center;font-size:30px;margin-bottom:6px;">🎰</div>
+    <div class="modal-title" style="text-align:center;">LOTTERY</div>
+    <div style="font-size:11px;color:var(--text-dim);text-align:center;margin-bottom:12px;">5 rounds collect balls · Round 6 draws · $18K per ticket · Max 8</div>
+    <div class="draw-ticket-box" style="margin-bottom:12px;">
+      <div class="draw-ticket-lbl">Latest Ticket</div>
+      <div class="tball-row" id="infoTicketNums"></div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:8px;">
+        Progress: $<span id="infoBetProg">0</span> / $18,000
+        <div class="prog-bar"><div class="prog-fill" id="infoBetBar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <table class="info-tbl">
+      <tr><td>Pool</td><td style="color:var(--lotto)">$<span id="infoPool">0</span></td></tr>
+      <tr><td>Your Tickets</td><td style="color:var(--lotto)"><span id="infoTickets">0</span> / 8</td></tr>
+      <tr><td>Next Draw In</td><td style="color:var(--lotto)"><span id="infoDrawIn">5</span> rounds</td></tr>
+      <tr><td>Last Win</td><td style="color:var(--gold)"><span id="infoLastWin">—</span></td></tr>
+    </table>
+    <button class="close-btn" style="width:100%;margin-top:8px;" onclick="closeOverlay('lottoInfoModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- JACKPOT INFO -->
+<div class="overlay" id="jpInfoModal">
+  <div class="modal jp-modal" style="text-align:left;">
+    <div style="text-align:center;font-size:30px;margin-bottom:6px;">💎</div>
+    <div class="modal-title" style="text-align:center;">JACKPOT INFO</div>
+    <table class="info-tbl" style="color:var(--text-dim);">
+      <tr><td>Display Pot</td><td style="color:var(--jp)">$<span id="jpInfoDisp">200</span></td></tr>
+      <tr><td>Actual Pot</td><td style="color:var(--jp)">$<span id="jpInfoActual">0</span></td></tr>
+      <tr><td>TÀI Trigger</td><td style="color:var(--tai)">🎲 6·6·6 + Even TÀI players</td></tr>
+      <tr><td>XỈU Trigger</td><td style="color:var(--xiu)">🎲 1·1·1 + Even XỈU players</td></tr>
+      <tr><td>Rake → Jackpot</td><td>1.2% of win</td></tr>
+      <tr><td>Min Pot to Fire</td><td>$1,000</td></tr>
+    </table>
+    <button class="close-btn" style="width:100%;margin-top:10px;" onclick="closeOverlay('jpInfoModal')">CLOSE</button>
+  </div>
+</div>
+
+</div><!-- end appShell -->
+
+<script>
+// ============ DICE DOT PATTERNS ============
+const DP = {
+  1: [0,0,0, 0,1,0, 0,0,0],
+  2: [1,0,0, 0,0,0, 0,0,1],
+  3: [1,0,0, 0,1,0, 0,0,1],
+  4: [1,0,1, 0,0,0, 1,0,1],
+  5: [1,0,1, 0,1,0, 1,0,1],
+  6: [1,0,1, 1,0,1, 1,0,1],
+};
+
+function renderDie(el, val, rolling) {
+  el.innerHTML = '';
+  el.classList.toggle('rolling', rolling);
+  const pattern = DP[val] || DP[1];
+  pattern.forEach(on => {
+    const d = document.createElement('div');
+    d.className = on ? 'dot' : 'dot h';
+    el.appendChild(d);
+  });
+}
+
+function setDice(v1, v2, v3, rolling) {
+  renderDie(document.getElementById('die0'), v1, rolling);
+  renderDie(document.getElementById('die1'), v2, rolling);
+  renderDie(document.getElementById('die2'), v3, rolling);
+}
+
+// ============ STATE ============
+const G = {
+  balance: 100000,
+  round: 1,
+  phase: 'betting',
+
+  selectedSide: null,
+  pendingBet: 0,
+  lockedBet: 0,
+  lockedSide: null,
+
+  taiPlayers: 0, xiuPlayers: 0,
+  taiStake: 0,   xiuStake: 0,
+  npcInterval: null,
+
+  jpActual: 0,
+  jpDisplay: 200,
+
+  lottoPool: 0,
+  tickets: [],
+  roundBetAcc: 0,
+  lastLottoWin: '—',
+
+  // New lottery cycle: 5 collect rounds + 1 draw round = 6 total
+  // lottoCyclePos: 1..6  (1-5 = collect, 6 = draw round)
+  lottoCyclePos: 1,
+  // collectedBalls: up to 5 unique totals from rounds 1-5
+  collectedBalls: [],
+
+  history: [],
+  timerSec: 0,
+  timerMax: 15,
+  timerInterval: null,
+  _result: null,
+};
+
+// ============ UTILS ============
+function r6() { return 1 + Math.floor(Math.random() * 6); }
+function fmt(n) {
+  n = Math.round(n);
+  if (n >= 1000000) return (n/1e6).toFixed(2).replace(/\.?0+$/,'') + 'M';
+  if (n >= 1000)    return (n/1e3).toFixed(1).replace(/\.?0+$/,'') + 'K';
+  return n.toLocaleString();
+}
+function fmtFull(n) { return Math.round(n).toLocaleString(); }
+function setStatus(m) { document.getElementById('statusMsg').textContent = m; }
+function pad2(n) { return String(n).padStart(2,'0'); }
+
+// ============ RENDER ============
+function render() {
+  document.getElementById('balDisp').textContent = fmtFull(G.balance);
+  document.getElementById('jpDisp').textContent = fmt(G.jpDisplay);
+  document.getElementById('lottoPoolDisp').textContent = fmt(G.lottoPool);
+  document.getElementById('ticketCountDisp').textContent = G.tickets.length;
+  // Rounds left = rounds remaining in collect phase (rounds until draw)
+  const roundsUntilDraw = 6 - G.lottoCyclePos; // 0 means this IS the draw round
+  document.getElementById('lottoCountdown').textContent = roundsUntilDraw > 0 ? roundsUntilDraw : 'DRAW!';
+  document.getElementById('roundNo').textContent = G.round;
+  document.getElementById('tPlayers').textContent = G.taiPlayers.toLocaleString();
+  document.getElementById('xPlayers').textContent = G.xiuPlayers.toLocaleString();
+  document.getElementById('tStake').textContent = '$' + fmt(G.taiStake);
+  document.getElementById('xStake').textContent = '$' + fmt(G.xiuStake);
+
+  // Sidebar panel
+  document.getElementById('lottoPanelPool').textContent = fmt(G.lottoPool);
+  document.getElementById('lottoPanelRounds').textContent = roundsUntilDraw > 0 ? roundsUntilDraw + ' rounds left' : '🎯 DRAW NOW';
+  document.getElementById('lottoPanelTickets').textContent = G.tickets.length;
+  renderLottoSidebarBalls();
+  renderLottoSidebarTicket();
+
+  const isBetting = G.phase === 'betting';
+  const activeSide = G.lockedSide || G.selectedSide;
+
+  document.getElementById('sideT').classList.toggle('selected', activeSide === 'tai');
+  document.getElementById('sideX').classList.toggle('selected', activeSide === 'xiu');
+  document.getElementById('sideT').classList.toggle('can-bet', isBetting && G.lockedBet === 0);
+  document.getElementById('sideX').classList.toggle('can-bet', isBetting && G.lockedBet === 0);
+  document.getElementById('badgeT').classList.toggle('show', G.lockedSide === 'tai' && G.lockedBet > 0);
+  document.getElementById('badgeX').classList.toggle('show', G.lockedSide === 'xiu' && G.lockedBet > 0);
+
+  const totalShow = G.lockedBet + G.pendingBet;
+  const cbSide = document.getElementById('cbetSide');
+  if (activeSide) {
+    cbSide.textContent = activeSide === 'tai' ? 'TÀI (Big)' : 'XỈU (Small)';
+    cbSide.className = 'cbet-side ' + activeSide;
+  } else {
+    cbSide.textContent = '— Select a side';
+    cbSide.className = 'cbet-side';
+  }
+  document.getElementById('cbetAmt').textContent = '$' + fmtFull(totalShow);
+
+  const statusEl = document.getElementById('cbetStatus');
+  if (G.lockedBet > 0 && G.pendingBet > 0) {
+    statusEl.textContent = `✓ $${fmt(G.lockedBet)} locked  +  $${fmt(G.pendingBet)} pending`;
+    statusEl.className = 'cbet-status pending';
+  } else if (G.lockedBet > 0) {
+    statusEl.textContent = `✓ $${fmt(G.lockedBet)} locked`;
+    statusEl.className = 'cbet-status locked';
+  } else if (G.pendingBet > 0) {
+    statusEl.textContent = `$${fmt(G.pendingBet)} — hit PLACE BET`;
+    statusEl.className = 'cbet-status pending';
+  } else {
+    statusEl.textContent = 'No Bet';
+    statusEl.className = 'cbet-status';
+  }
+
+  const canAdd = isBetting && activeSide !== null && G.balance > 0;
+  ['c1k','c5k','c10k','c50k','c100k'].forEach(id => {
+    document.getElementById(id).disabled = !canAdd;
+  });
+  document.getElementById('btnAllin').disabled  = !canAdd;
+  document.getElementById('btnPlace').disabled  = !(isBetting && G.pendingBet > 0 && activeSide);
+  document.getElementById('btnCancel').disabled = !(isBetting && G.pendingBet > 0);
+
+  document.getElementById('ps-bet').className    = 'phase-step' + (G.phase==='betting' ? ' active-betting' : '');
+  document.getElementById('ps-result').className = 'phase-step' + (G.phase==='result'  ? ' active-result'  : '');
+  document.getElementById('ps-payout').className = 'phase-step' + (G.phase==='payout' ? ' active-payout'  : '');
+}
+
+function renderLottoSidebarBalls() {
+  // 5 collect slots + 1 draw slot
+  for (let i = 0; i < 5; i++) {
+    const el = document.getElementById('lrt' + i);
+    if (G.collectedBalls[i] !== undefined) {
+      el.textContent = pad2(G.collectedBalls[i]);
+      el.className = 'lrt-dot has-num';
+    } else {
+      el.textContent = '—';
+      el.className = 'lrt-dot';
+    }
+  }
+  // slot 5 = the draw round
+  const drawEl = document.getElementById('lrt5');
+  if (G.lottoCyclePos === 6) {
+    drawEl.textContent = '🎯';
+    drawEl.className = 'lrt-dot draw-round';
+  } else {
+    drawEl.textContent = '🎯';
+    drawEl.className = 'lrt-dot draw-round';
+  }
+}
+
+function renderLottoSidebarTicket() {
+  const el = document.getElementById('lottoPanelNums');
+  if (G.tickets.length > 0) {
+    const t = G.tickets[G.tickets.length - 1];
+    el.innerHTML = t.numbers.map(n => `<div class="ltn">${pad2(n)}</div>`).join('');
+  } else {
+    el.innerHTML = `<span style="font-size:10px;color:var(--text-dim)">No ticket yet</span>`;
+  }
+}
+
+// ============ BET ACTIONS ============
+function selectSide(side) {
+  if (G.phase !== 'betting' || G.lockedBet > 0) return;
+  G.selectedSide = side;
+  render();
+  setStatus(side === 'tai' ? 'TÀI selected (11–18) — add chips then PLACE BET' : 'XỈU selected (3–10) — add chips then PLACE BET');
+}
+
+function addBet(amt) {
+  if (G.phase !== 'betting') return;
+  const side = G.lockedSide || G.selectedSide;
+  if (!side) { setStatus('Select TÀI or XỈU first!'); return; }
+  if (G.balance <= 0) { setStatus('Insufficient balance!'); return; }
+  const add = Math.min(amt, G.balance);
+  G.pendingBet += add;
+  G.balance -= add;
+  render();
+}
+
+function doAllIn() {
+  if (G.phase !== 'betting') return;
+  const side = G.lockedSide || G.selectedSide;
+  if (!side) { setStatus('Select TÀI or XỈU first!'); return; }
+  if (G.balance <= 0) return;
+  G.pendingBet += G.balance;
+  G.balance = 0;
+  render();
+}
+
+function doPlace() {
+  if (G.phase !== 'betting' || G.pendingBet <= 0) return;
+  const side = G.lockedSide || G.selectedSide;
+  if (!side) return;
+
+  const isFirstLock = G.lockedBet === 0;
+  if (isFirstLock) {
+    G.lockedSide = side;
+  }
+
+  G.lockedBet += G.pendingBet;
+  if (G.lockedSide === 'tai') G.taiStake += G.pendingBet;
+  else G.xiuStake += G.pendingBet;
+
+  G.roundBetAcc += G.pendingBet;
+  G.pendingBet = 0;
+
+  checkTicketEarn();
+  render();
+  setStatus('✓ Bet locked! You can still add more chips before time runs out.');
+}
+
+function doCancel() {
+  if (G.phase !== 'betting' || G.pendingBet <= 0) return;
+  G.balance += G.pendingBet;
+  G.pendingBet = 0;
+  if (G.lockedBet === 0) G.selectedSide = null;
+  render();
+  setStatus('Pending bet cancelled — locked bets remain.');
+}
+
+// ============ TICKET ============
+function checkTicketEarn() {
+  while (G.roundBetAcc >= 18000 && G.tickets.length < 8) {
+    G.roundBetAcc -= 18000;
+    const nums = genTicket();
+    G.tickets.push({ numbers: nums });
+    showToast('🎟 Lottery Ticket Earned!', `Ticket #${G.tickets.length}: ${nums.map(pad2).join(' · ')}`);
+  }
+}
+
+function genTicket() {
+  const s = new Set();
+  while (s.size < 6) s.add(3 + Math.floor(Math.random() * 16));
+  return [...s].sort((a,b) => a-b);
+}
+
+function showToast(title, body) {
+  document.querySelector('#toast .toast-title').textContent = title;
+  document.getElementById('toastBody').textContent = body;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3800);
+}
+
+// ============ TIMER ============
+function startTimer(sec, hot, onEnd) {
+  clearInterval(G.timerInterval);
+  G.timerSec = sec; G.timerMax = sec;
+  tickTimer(hot);
+  G.timerInterval = setInterval(() => {
+    G.timerSec--;
+    tickTimer(hot);
+    if (G.timerSec <= 0) { clearInterval(G.timerInterval); onEnd(); }
+  }, 1000);
+}
+
+function tickTimer(hot) {
+  const pct = (G.timerSec / G.timerMax) * 100;
+  const fill = document.getElementById('timerFill');
+  fill.style.width = pct + '%';
+  fill.className = 'timer-fill' + (G.timerSec <= 4 || hot ? ' hot' : '');
+  const phaseLabel = G.phase === 'betting' ? 'Betting' : G.phase === 'result' ? 'Rolling' : 'Payout';
+  document.getElementById('timerLbl').textContent = `${phaseLabel} · ${G.timerSec}s`;
+}
+
+// ============ PHASE FLOW ============
+function startBettingPhase() {
+  G.phase = 'betting';
+  G.selectedSide = null;
+  G.pendingBet = 0;
+  G.lockedBet = 0;
+  G.lockedSide = null;
+  G.taiPlayers = 0; G.xiuPlayers = 0;
+  G.taiStake = 0;   G.xiuStake = 0;
+
+  setDice(1,2,3,false);
+  document.getElementById('diceTotal').textContent = '—';
+  const rt = document.getElementById('resultTag');
+  rt.textContent = 'Betting Open'; rt.className = 'result-tag';
+
+  render();
+
+  // Show if this is the draw round
+  if (G.lottoCyclePos === 6) {
+    setStatus('🎯 DRAW ROUND — bet now, then lottery reveals!');
+  } else {
+    setStatus(`Select TÀI or XỈU to start betting · Lottery ball ${G.lottoCyclePos}/5`);
+  }
+
+  startNPCStream();
+  startTimer(15, false, startResultPhase);
+}
+
+function startResultPhase() {
+  stopNPCStream();
+  if (G.pendingBet > 0) {
+    G.balance += G.pendingBet;
+    G.pendingBet = 0;
+  }
+  G.phase = 'result';
+  render();
+  document.getElementById('resultTag').textContent = 'Rolling...';
+  showBanner('ROLLING...', '');
+  setStatus('Dice are rolling!');
+
+  const rollAnim = setInterval(() => setDice(r6(),r6(),r6(),true), 80);
+  startTimer(3, true, () => {
+    clearInterval(rollAnim);
+    resolveRoll();
+  });
+}
+
+function resolveRoll() {
+  let d1,d2,d3;
+  const canJp = G.jpActual >= 1000;
+  let tries = 0;
+  do {
+    d1=r6(); d2=r6(); d3=r6();
+    tries++;
+  } while (!canJp && tries < 60 && ((d1===1&&d2===1&&d3===1)||(d1===6&&d2===6&&d3===6)));
+
+  setDice(d1,d2,d3,false);
+  const total = d1+d2+d3;
+  const winner = total >= 11 ? 'tai' : 'xiu';
+  const isTriple1 = d1===1&&d2===1&&d3===1;
+  const isTriple6 = d1===6&&d2===6&&d3===6;
+
+  document.getElementById('diceTotal').textContent = total;
+  const rt = document.getElementById('resultTag');
+  rt.textContent = winner==='tai' ? '🟡 TÀI WIN' : '🔵 XỈU WIN';
+  rt.className = 'result-tag ' + winner;
+
+  G.history.unshift(winner);
+  if (G.history.length > 20) G.history.pop();
+  renderHistory();
+  showBanner(winner==='tai'?'TÀI WINS!':'XỈU WINS!', winner);
+
+  // Collect ball for lottery (rounds 1-5 only, skip if duplicate)
+  if (G.lottoCyclePos <= 5) {
+    if (!G.collectedBalls.includes(total)) {
+      G.collectedBalls.push(total);
+      // Flash the new ball slot in sidebar
+      const slotIdx = G.collectedBalls.length - 1;
+      setTimeout(() => {
+        const el = document.getElementById('lrt' + slotIdx);
+        if (el) { el.style.transform = 'scale(1.3)'; setTimeout(() => el.style.transform = '', 400); }
+      }, 200);
+    }
+  }
+
+  let jpHit = false;
+  if (isTriple1 && winner==='xiu' && G.xiuPlayers%2===0 && G.jpActual>=1000) jpHit=true;
+  if (isTriple6 && winner==='tai' && G.taiPlayers%2===0 && G.jpActual>=1000) jpHit=true;
+
+  G._result = { d1,d2,d3,total,winner,jpHit };
+  G.phase = 'result';
+  render();
+  setTimeout(startPayoutPhase, 1500);
+}
+
+function startPayoutPhase() {
+  G.phase = 'payout';
+  render();
+  showBanner('PAYOUT!', 'payout');
+  setStatus('Calculating results...');
+  startTimer(3, false, () => finalPayout());
+}
+
+function finalPayout() {
+  const { winner, jpHit, total } = G._result;
+  const playerWon = G.lockedBet > 0 && G.lockedSide === winner;
+
+  const npcRake = 2500 * 0.03 * 18;
+  G.jpActual  += npcRake * 0.4;
+  G.lottoPool += npcRake * 0.2;
+  G.jpDisplay  = G.jpActual + 200;
+
+  if (G.lockedBet > 0) {
+    const bet = G.lockedBet;
+    if (playerWon) {
+      const rake   = bet * 0.03;
+      const winNet = bet - rake;
+      G.jpActual  += rake * 0.4;
+      G.lottoPool += rake * 0.2;
+      G.jpDisplay  = G.jpActual + 200;
+
+      if (jpHit) {
+        const sideStake = winner==='tai' ? G.taiStake : G.xiuStake;
+        const share     = bet / Math.max(sideStake, 1);
+        const jpPrize   = share * G.jpActual;
+        G.balance      += bet + winNet + jpPrize;
+        showJpModal(jpPrize, G.jpActual, bet, sideStake);
+        G.jpActual = 0; G.jpDisplay = 200;
+      } else {
+        G.balance += bet + winNet;
+        showResultModal(true, winNet,
+          `Bet: $${fmt(bet)}\nRake (3%): -$${fmt(rake)}\nNet win: +$${fmt(winNet)}`);
+      }
+    } else {
+      showResultModal(false, bet,
+        `Bet $${fmt(bet)} on ${G.lockedSide.toUpperCase()}\n${winner.toUpperCase()} won this round`);
+    }
+  }
+
+  G.round++;
+
+  // Advance lottery cycle
+  if (G.lottoCyclePos < 6) {
+    G.lottoCyclePos++;
+    setTimeout(startBettingPhase, 2500);
+  } else {
+    // Was draw round — trigger lottery draw, then reset cycle
+    G.lottoCyclePos = 1;
+    setTimeout(runLottoDraw, 2200);
+  }
+}
+
+// ============ NPC SIMULATION — 1000+ players, live stream ============
+function startNPCStream() {
+  clearInterval(G.npcInterval);
+
+  // Seed with 1000–1500 initial players
+  const initT = 500 + Math.floor(Math.random() * 300);
+  const initX = 500 + Math.floor(Math.random() * 300);
+  G.taiPlayers = initT + (G.lockedSide==='tai' ? 1 : 0);
+  G.xiuPlayers = initX + (G.lockedSide==='xiu' ? 1 : 0);
+  G.taiStake   = initT * (1000 + Math.floor(Math.random()*4000));
+  G.xiuStake   = initX * (1000 + Math.floor(Math.random()*4000));
+  G.taiStake  += (G.lockedSide==='tai' ? G.lockedBet : 0);
+  G.xiuStake  += (G.lockedSide==='xiu' ? G.lockedBet : 0);
+
+  render();
+
+  // Stream new players in every 800–1400ms
+  G.npcInterval = setInterval(() => {
+    if (G.phase !== 'betting') { clearInterval(G.npcInterval); return; }
+    const batch = 5 + Math.floor(Math.random() * 28);
+    for (let i = 0; i < batch; i++) {
+      const s = Math.random() < 0.5 ? 'tai' : 'xiu';
+      const a = (1 + Math.floor(Math.random() * 8)) * 1000;
+      if (s === 'tai') { G.taiPlayers++; G.taiStake += a; }
+      else             { G.xiuPlayers++; G.xiuStake += a; }
+    }
+
+    const fT=document.getElementById('flashT'), fX=document.getElementById('flashX');
+    fT.className='npc-flash go-tai'; fX.className='npc-flash go-xiu';
+    setTimeout(()=>{ fT.className='npc-flash'; fX.className='npc-flash'; }, 500);
+    render();
+  }, 800 + Math.floor(Math.random() * 600));
+}
+
+function stopNPCStream() {
+  clearInterval(G.npcInterval);
+  G.npcInterval = null;
+}
+
+// ============ LOTTERY DRAW (round 6) ============
+// Show the 5 collected balls one by one, then reveal round-6 ball live
+function runLottoDraw() {
+  const screen = document.getElementById('lottoDrawScreen');
+  screen.classList.add('show');
+
+  // Reset all 6 draw balls to empty
+  for (let i = 0; i < 6; i++) {
+    const b = document.getElementById('db' + i);
+    b.textContent = '?'; b.className = 'dball';
+  }
+  document.getElementById('drawCloseBtn').style.display = 'none';
+  document.getElementById('drawTicketBox').style.display = 'none';
+  document.getElementById('drawStatus').textContent = '🎰 Revealing collected balls...';
+
+  // Step 1: reveal balls 0-4 (from collectedBalls) one by one, 900ms apart
+  let step = 0;
+
+  function revealNext() {
+    if (step < 5) {
+      const num = G.collectedBalls[step];
+      const b = document.getElementById('db' + step);
+      document.getElementById('drawStatus').textContent = `Ball ${step+1} of 6 — from Round ${step+1}`;
+      if (num !== undefined) {
+        b.textContent = pad2(num);
+        b.className = 'dball filled';
+      } else {
+        b.textContent = '—';
+        b.className = 'dball collected';
+      }
+      step++;
+      setTimeout(revealNext, 1000);
+    } else {
+      // Step 2: slot 5 is the LIVE draw from round 6's dice result
+      revealLiveBall();
+    }
+  }
+
+  setTimeout(revealNext, 700);
+}
+
+function revealLiveBall() {
+  const b = document.getElementById('db5');
+  b.textContent = '?';
+  b.className = 'dball live';
+  document.getElementById('drawStatus').textContent = '🎯 Drawing final ball LIVE from Round 6...';
+
+  // Animate a quick number flicker, then resolve
+  let flickCount = 0;
+  const flick = setInterval(() => {
+    b.textContent = pad2(3 + Math.floor(Math.random() * 16));
+    flickCount++;
+    if (flickCount >= 12) {
+      clearInterval(flick);
+      // Pick a unique number not in collectedBalls
+      let liveBall;
+      let tries = 0;
+      do {
+        liveBall = 3 + Math.floor(Math.random() * 16);
+        tries++;
+      } while (G.collectedBalls.includes(liveBall) && tries < 50);
+
+      b.textContent = pad2(liveBall);
+      b.className = 'dball filled';
+
+      const allBalls = [...G.collectedBalls, liveBall];
+      document.getElementById('drawStatus').textContent =
+        'Winning numbers: ' + allBalls.map(pad2).join(' · ');
+
+      setTimeout(() => finalizeDraw(allBalls), 1000);
+    }
+  }, 120);
+}
+
+function finalizeDraw(winNums) {
+  let myWon = false, totalWinners = 0;
+  G.tickets.forEach(t => {
+    const sorted = [...t.numbers].sort((a,b)=>a-b);
+    const winSorted = [...winNums].sort((a,b)=>a-b);
+    const match = sorted.length === winSorted.length && sorted.every((n,i) => winSorted[i] === n);
+    if (match) { myWon = true; totalWinners++; }
+  });
+  totalWinners += Math.floor(Math.random() * 4);
+
+  const box = document.getElementById('drawTicketBox');
+  box.style.display = 'block';
+
+  if (G.tickets.length > 0) {
+    const t = G.tickets[G.tickets.length - 1];
+    document.getElementById('drawTicketNums').innerHTML = t.numbers.map(n => {
+      const m = winNums.includes(n);
+      return `<div class="tball${m?' match':''}">${pad2(n)}</div>`;
+    }).join('');
+    if (myWon) {
+      const prize = G.lottoPool / Math.max(totalWinners, 1);
+      G.balance += prize;
+      G.lastLottoWin = '$' + fmt(prize);
+      document.getElementById('drawResultTxt').innerHTML =
+        `<span style="color:var(--green)">🎉 WON! +$${fmt(prize)}</span>`;
+      G.lottoPool = 0;
+    } else {
+      document.getElementById('drawResultTxt').innerHTML =
+        `<span style="color:var(--text-dim)">No match — pool carries over!</span>`;
+    }
+  } else {
+    document.getElementById('drawTicketNums').innerHTML =
+      `<span style="font-size:11px;color:var(--text-dim)">No ticket — bet $18K per ticket next round!</span>`;
+    document.getElementById('drawResultTxt').textContent = '';
+  }
+
+  // Reset for next cycle
+  G.tickets = [];
+  G.roundBetAcc = 0;
+  G.collectedBalls = [];
+  document.getElementById('drawCloseBtn').style.display = 'inline-block';
+}
+
+function closeLottoDraw() {
+  document.getElementById('lottoDrawScreen').classList.remove('show');
+  setTimeout(startBettingPhase, 300);
+}
+
+// ============ MODALS ============
+function showJpModal(prize, totalJp, bet, sideStake) {
+  const pct = ((bet/Math.max(sideStake,1))*100).toFixed(1);
+  document.getElementById('jpAmt').textContent = '+$'+fmt(prize);
+  document.getElementById('jpSub').textContent = 'All 3 dice same face! Jackpot triggered!';
+  document.getElementById('jpDetail').textContent =
+    `Your bet: $${fmt(bet)} = ${pct}% of side stake\nTotal jackpot pot: $${fmt(totalJp)}`;
+  const burst=document.getElementById('jpBurst'); burst.innerHTML='';
+  for (let i=0;i<24;i++) {
+    const s=document.createElement('span');
+    const a=(i/24)*360, d=60+Math.random()*100, rad=a*Math.PI/180;
+    s.style.cssText=`left:50%;top:50%;background:${['#ffd700','#ff6f00','#ff5252','#00e676','#4fc3f7'][i%5]};--tx:${Math.cos(rad)*d}px;--ty:${Math.sin(rad)*d}px;animation-delay:${Math.random()*.3}s`;
+    burst.appendChild(s);
+  }
+  document.getElementById('jpModal').classList.add('show');
+}
+
+function showResultModal(won, amt, detail) {
+  document.getElementById('resultModalInner').className = 'modal '+(won?'result-win':'result-lose');
+  document.getElementById('resultIcon').textContent = won ? '🎉' : '😞';
+  document.getElementById('resultTitle').textContent = won ? 'WIN!' : 'LOSE';
+  document.getElementById('resultAmt').textContent = (won?'+':'-')+'$'+fmt(amt);
+  document.getElementById('resultDetail').textContent = detail;
+  document.getElementById('resultModal').classList.add('show');
+}
+
+function closeOverlay(id) { document.getElementById(id).classList.remove('show'); }
+
+function openJpInfo() {
+  document.getElementById('jpInfoDisp').textContent = fmt(G.jpDisplay);
+  document.getElementById('jpInfoActual').textContent = fmt(G.jpActual);
+  document.getElementById('jpInfoModal').classList.add('show');
+}
+
+function openLottoInfo() {
+  document.getElementById('infoPool').textContent = fmt(G.lottoPool);
+  document.getElementById('infoTickets').textContent = G.tickets.length;
+  const roundsUntilDraw = 6 - G.lottoCyclePos;
+  document.getElementById('infoDrawIn').textContent = roundsUntilDraw > 0 ? roundsUntilDraw + ' rounds' : 'This round!';
+  document.getElementById('infoLastWin').textContent = G.lastLottoWin;
+  const prog = Math.min(G.roundBetAcc, 18000);
+  document.getElementById('infoBetProg').textContent = fmt(prog);
+  document.getElementById('infoBetBar').style.width = (prog/18000*100)+'%';
+  const tn = document.getElementById('infoTicketNums');
+  if (G.tickets.length > 0) {
+    tn.innerHTML = G.tickets[G.tickets.length-1].numbers.map(n=>`<div class="tball">${pad2(n)}</div>`).join('');
+  } else {
+    tn.innerHTML = `<span style="font-size:11px;color:var(--text-dim)">No ticket yet</span>`;
+  }
+  document.getElementById('lottoInfoModal').classList.add('show');
+}
+
+// ============ HELPERS ============
+function renderHistory() {
+  document.getElementById('histDots').innerHTML = G.history.slice(0,20).map(h=>
+    `<div class="hdot ${h}">${h==='tai'?'T':'X'}</div>`).join('');
+}
+
+function showBanner(text, cls) {
+  const b = document.getElementById('banner');
+  b.textContent=text; b.className='banner show '+(cls||'');
+  setTimeout(()=>b.className='banner', 1800);
+}
+
+// ============ INIT ============
+setDice(1,2,3,false);
+startBettingPhase();
+</script>
+</body>
+</html>
